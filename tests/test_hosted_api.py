@@ -114,6 +114,19 @@ class HostedApiTests(unittest.TestCase):
         names = {action["name"] for action in actions}
         self.assertIn("web_search", names)
         self.assertNotIn("open_app", names)
+        self.assertNotIn("code_helper", names)
+
+    def test_cloud_action_cannot_execute_code_helper(self):
+        import main
+
+        jarvis = main.JarvisLive.__new__(main.JarvisLive)
+        jarvis.cloud_safe = True
+        call = SimpleNamespace(id="blocked-call", name="code_helper", args={"action": "run", "file_path": "/tmp/script.py"})
+
+        with patch.object(main, "code_helper", side_effect=AssertionError("code_helper was executed")):
+            response = asyncio.run(jarvis._execute_tool(call))
+
+        self.assertIn("unavailable in cloud-safe mode", response.response["result"])
 
     def test_cloud_action_worker_keeps_tenant_context(self):
         import main
